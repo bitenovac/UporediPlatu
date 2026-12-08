@@ -41,3 +41,7 @@ appsettings.*.local.json
 Thumbs.db
 desktop.ini
 .DS_Store
+
+appsettings.Production.json
+publish/
+*.zip
