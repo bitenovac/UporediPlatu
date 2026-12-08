@@ -32,7 +32,9 @@ public class PrikazIzvestaja
             var celije = kolone.Select(k => new CelijaPrikaza(
                 k.Vrednost(stavka),
                 k.UslovnaKlasa is null ? k.KlasaCelije : $"{k.KlasaCelije} {k.UslovnaKlasa(stavka)}",
-                k.RadnoMesto)).ToList();
+                k.RadnoMesto,
+                k.VrednostZaSortiranje?.Invoke(stavka) ?? k.Vrednost(stavka),
+                k.Numericka)).ToList();
             return new RedPrikaza(stil, celije);
         }
 
@@ -70,4 +72,4 @@ public record GrupaPrikaza(string SifraZuNormalizovana, string SifraZaNaslov, st
 
 public record RedPrikaza(string? Stil, List<CelijaPrikaza> Celije);
 
-public record CelijaPrikaza(string Tekst, string? Klasa, bool RadnoMesto);
+public record CelijaPrikaza(string Tekst, string? Klasa, bool RadnoMesto, string VrednostZaSortiranje, bool Numericka);
