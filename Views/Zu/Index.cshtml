@@ -31,8 +31,11 @@
                         <div class="mb-4">
                             <label class="form-label text-secondary small fw-bold mb-1">Обрачунски период за који се
                                 уноси плата:</label>
-                            <div class="input-group">
-                                <input type="month" class="form-control text-muted" id="obracunskiPeriod" name="period"
+                            <div class="mesecni-birac" data-mesecni-birac>
+                                <input type="text" class="form-control text-muted mesecni-birac-prikaz"
+                                       id="obracunskiPeriodPrikaz" value="" readonly
+                                       aria-label="Изаберите обрачунски период" aria-haspopup="dialog"/>
+                                <input type="hidden" id="obracunskiPeriod" name="period"
                                        value="@DateTime.Now.ToString("yyyy-MM")" required/>
                             </div>
                             <div class="form-text text-muted" style="font-size: 0.75rem;">
@@ -164,5 +167,6 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/mesecni-birac.js" asp-append-version="true"></script>
     <script src="~/js/zu-index.js" asp-append-version="true"></script>
 }
