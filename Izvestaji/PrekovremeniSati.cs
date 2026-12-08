@@ -37,9 +37,9 @@ public class PrekovremeniSatiIzvestaj : Izvestaj<PrekovremeniSatiStavka>
     public override string Kljuc => "PrekovremeniSati";
     public override string Naslov => "Преглед прековременог рада, дежурства, рада по позиву и приправности (ЗУ)";
     public override string Opis =>
-        "Приказ запослених из ЗУ евиденције код којих је збир додатних сати већи од нуле, сортирано опадајуће по укупним додатним сатима.";
+        "Приказ запослених из ЗУ евиденције код којих је збир додатних сати већи од нуле.";
     public override string Napomena =>
-        "Приказ запослених из ЗУ евиденције код којих је збир додатних сати већи од нуле (сортирано опадајуће)";
+        "Приказ запослених из ЗУ евиденције код којих је збир додатних сати већи од нуле";
     public override string PorukaBezRezultata =>
         "✅ У изабраним ЗУ фајловима нема запослених са прековременим радом, дежурством, радом по позиву или приправношћу!";
     public override string NazivKartice => "4. Прековремени<br/>и додатни сати";

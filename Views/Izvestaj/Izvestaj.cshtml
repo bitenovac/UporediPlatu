@@ -6,7 +6,6 @@
 *@
 @{
     ViewData["Title"] = Model.NaslovStranice;
-    var prvaGrupa = Model.Grupe.FirstOrDefault();
     var brojKolona = Model.Kolone.Count;
     var nemaPodataka = Model.Ukupno == 0;
 }
@@ -42,76 +41,184 @@
     </div>
 
     <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
-        @if (prvaGrupa != null)
-        {
-            <div class="zu-naslovna-linija py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span>Шифра ЗУ: @prvaGrupa.SifraZaNaslov &nbsp;|&nbsp; Назив ЗУ: @prvaGrupa.NazivZu</span>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-light text-dark">Број радника: @prvaGrupa.Redovi.Count</span>
-                    @if (Model.Ukupno > prvaGrupa.Redovi.Count)
-                    {
-                        <span class="badge bg-dark text-white">Укупно радника: @Model.Ukupno</span>
-                    }
-                </div>
-            </div>
-        }
-
         <div class="status-zuta-linija py-2 px-3">@Model.Napomena</div>
-
-        <div class="table-responsive">
-            <table class="table table-hover table-striped align-middle mb-0" style="font-size: 0.82rem;">
-                <thead class="rfzo-tabela-zaglavlje">
-                <tr>
-                    @foreach (var kolona in Model.Kolone)
-                    {
-                        <th class="@kolona.Klasa">@Html.Raw(kolona.Zaglavlje)</th>
-                    }
-                </tr>
-                </thead>
-                <tbody>
-                @foreach (var grupa in Model.Grupe)
-                {
-                    if (grupa != prvaGrupa)
-                    {
-                        <tr class="zu-naslovna-linija">
-                            <td colspan="@brojKolona" class="py-2 px-3">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span>Шифра ЗУ: @grupa.SifraZaNaslov &nbsp;|&nbsp; Назив ЗУ: @grupa.NazivZu</span>
-                                    <span class="badge bg-light text-dark">Број радника: @grupa.Redovi.Count</span>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-
-                    foreach (var red in grupa.Redovi)
-                    {
-                        <tr>
-                            @foreach (var celija in red.Celije)
-                            {
-                                if (celija.RadnoMesto)
-                                {
-                                    <td style="@red.Stil">
-                                        <div class="kolona-radno-mesto" title="@celija.Tekst" style="@red.Stil">@celija.Tekst</div>
-                                    </td>
-                                }
-                                else
-                                {
-                                    <td class="@celija.Klasa" style="@red.Stil">@celija.Tekst</td>
-                                }
-                            }
-                        </tr>
-                    }
-                }
-                @if (nemaPodataka)
-                {
-                    <tr>
-                        <td colspan="@brojKolona" class="text-center text-success fw-semibold py-4">
-                            @Model.PorukaBezRezultata
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+        <div class="pretraga-izvestaja py-2 px-3 d-flex flex-wrap align-items-center gap-2 no-print">
+            <div class="input-group pretraga-izvestaja-polje">
+                <input type="search"
+                       class="form-control"
+                       placeholder="Претрага по ЈМБГ-у, имену, презимену или радном месту..."
+                       aria-label="Претрага радника"
+                       data-pretraga-izvestaja>
+                <button type="button" class="btn btn-outline-secondary" title="Обриши претрагу" aria-label="Обриши претрагу" data-obrisi-pretragu>×</button>
+            </div>
+            <span class="badge bg-primary" data-broj-pronadjenih>Пронађено радника: @Model.Ukupno</span>
         </div>
+
+        @if (nemaPodataka)
+        {
+            <div class="text-center text-success fw-semibold py-4">@Model.PorukaBezRezultata</div>
+        }
+        else
+        {
+            @foreach (var grupa in Model.Grupe)
+            {
+                <section class="zu-prikaz-blok" data-zu-blok>
+                    <div class="zu-naslovna-linija py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <span>Шифра ЗУ: @grupa.SifraZaNaslov &nbsp;|&nbsp; Назив ЗУ: @grupa.NazivZu</span>
+                        <span class="badge bg-light text-dark" data-broj-u-zu>Број радника: @grupa.Redovi.Count</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped align-middle mb-0" data-izvestaj-tabela style="font-size: 0.82rem;">
+                            <thead class="rfzo-tabela-zaglavlje">
+                            <tr>
+                                @for (var i = 0; i < Model.Kolone.Count; i++)
+                                {
+                                    var kolona = Model.Kolone[i];
+                                    <th class="izvestaj-sort-kolona @kolona.Klasa" data-sort-index="@i" role="button" tabindex="0">
+                                        <span>@Html.Raw(kolona.Zaglavlje)</span>
+                                        <span class="izvestaj-sort-strelica" aria-hidden="true">↕</span>
+                                    </th>
+                                }
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var red in grupa.Redovi)
+                            {
+                                var pretragaTekst = string.Join(" ", red.Celije.Select(c => c.Tekst));
+                                <tr data-search-row data-search="@pretragaTekst">
+                                    @for (var i = 0; i < red.Celije.Count; i++)
+                                    {
+                                        var celija = red.Celije[i];
+                                        var numericka = celija.Numericka ? "true" : "false";
+                                        if (celija.RadnoMesto)
+                                        {
+                                            <td data-sort-value="@celija.VrednostZaSortiranje" data-sort-numeric="@numericka" style="@red.Stil">
+                                                <div class="kolona-radno-mesto" title="@celija.Tekst" style="@red.Stil">@celija.Tekst</div>
+                                            </td>
+                                        }
+                                        else
+                                        {
+                                            <td class="@celija.Klasa" data-sort-value="@celija.VrednostZaSortiranje" data-sort-numeric="@numericka" style="@red.Stil">@celija.Tekst</td>
+                                        }
+                                    }
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+        }
     </div>
 </div>
+
+<script>
+(() => {
+    const kontejner = document.currentScript.previousElementSibling;
+    if (!kontejner) return;
+
+    const normalizuj = (vrednost) =>
+        (vrednost || "").toLocaleLowerCase("sr").normalize("NFKC").trim();
+
+    const vrednostZaSortiranje = (celija) => {
+        if (!celija) return "";
+        if (celija.dataset.sortNumeric === "true") {
+            return Number((celija.dataset.sortValue || "0").replace(",", "."));
+        }
+
+        const tekst = (celija.dataset.sortValue || celija.textContent || "").trim();
+        const datum = tekst.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+        if (datum) return Number(`${datum[3]}${datum[2].padStart(2, "0")}${datum[1].padStart(2, "0")}`);
+
+        const mesec = tekst.match(/^(\d{1,2})\.(\d{4})$/);
+        if (mesec) return Number(`${mesec[2]}${mesec[1].padStart(2, "0")}`);
+
+        return normalizuj(tekst);
+    };
+
+    kontejner.querySelectorAll("[data-izvestaj-tabela]").forEach((tabela) => {
+        tabela.dataset.sortDirection = "";
+
+        tabela.querySelectorAll(".izvestaj-sort-kolona").forEach((zaglavlje) => {
+            const sortiraj = () => {
+                const indeks = Number(zaglavlje.dataset.sortIndex);
+                const smer = tabela.dataset.sortColumn === String(indeks)
+                    ? (tabela.dataset.sortDirection === "asc" ? "desc" : "asc")
+                    : "asc";
+
+                tabela.dataset.sortColumn = String(indeks);
+                tabela.dataset.sortDirection = smer;
+
+                const redovi = Array.from(tabela.querySelectorAll("tbody tr[data-search-row]"));
+                redovi.sort((a, b) => {
+                    const aCelija = a.children[indeks];
+                    const bCelija = b.children[indeks];
+                    const aVrednost = vrednostZaSortiranje(aCelija);
+                    const bVrednost = vrednostZaSortiranje(bCelija);
+                    let rezultat;
+
+                    if (typeof aVrednost === "number" && typeof bVrednost === "number") {
+                        rezultat = aVrednost - bVrednost;
+                    } else {
+                        rezultat = String(aVrednost).localeCompare(String(bVrednost), "sr", { sensitivity: "base" });
+                    }
+                    return smer === "asc" ? rezultat : -rezultat;
+                });
+
+                const telo = tabela.querySelector("tbody");
+                redovi.forEach((red) => telo.appendChild(red));
+
+                tabela.querySelectorAll(".izvestaj-sort-strelica").forEach((strelica) => strelica.textContent = "↕");
+                zaglavlje.querySelector(".izvestaj-sort-strelica").textContent = smer === "asc" ? "▲" : "▼";
+            };
+
+            zaglavlje.addEventListener("click", sortiraj);
+            zaglavlje.addEventListener("keydown", (dogadjaj) => {
+                if (dogadjaj.key === "Enter" || dogadjaj.key === " ") {
+                    dogadjaj.preventDefault();
+                    sortiraj();
+                }
+            });
+        });
+    });
+
+    const polje = kontejner.querySelector("[data-pretraga-izvestaja]");
+    const dugmeObrisi = kontejner.querySelector("[data-obrisi-pretragu]");
+    const broj = kontejner.querySelector("[data-broj-pronadjenih]");
+
+    const filtriraj = () => {
+        const izraz = normalizuj(polje.value);
+        let ukupanBroj = 0;
+
+        kontejner.querySelectorAll("[data-zu-blok]").forEach((blok) => {
+            let brojUZU = 0;
+            blok.querySelectorAll("tr[data-search-row]").forEach((red) => {
+                const poklapa = !izraz || normalizuj(red.dataset.search).includes(izraz);
+                red.hidden = !poklapa;
+                if (poklapa) {
+                    brojUZU++;
+                    ukupanBroj++;
+                }
+            });
+
+            blok.hidden = izraz.length > 0 && brojUZU === 0;
+            const brojUZUElement = blok.querySelector("[data-broj-u-zu]");
+            if (brojUZUElement) {
+                brojUZUElement.textContent = izraz
+                    ? `Пронађено радника: ${brojUZU}`
+                    : `Број радника: ${blok.querySelectorAll("tr[data-search-row]").length}`;
+            }
+        });
+
+        broj.textContent = `Пронађено радника: ${izraz ? ukupanBroj : @Model.Ukupno}`;
+    };
+
+    polje?.addEventListener("input", filtriraj);
+    dugmeObrisi?.addEventListener("click", () => {
+        polje.value = "";
+        polje.focus();
+        filtriraj();
+    });
+})();
+</script>

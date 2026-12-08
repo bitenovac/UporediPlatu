@@ -33,6 +33,34 @@
     font-size: 0.84rem;
 }
 
+.pretraga-izvestaja {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.pretraga-izvestaja-polje {
+    max-width: 520px;
+}
+
+.izvestaj-sort-kolona {
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.izvestaj-sort-kolona:hover {
+    background-color: #002f65 !important;
+}
+
+.izvestaj-sort-strelica {
+    display: inline-block;
+    min-width: 1.2em;
+    margin-left: 0.25rem;
+    color: #dbe9f7;
+    font-size: 0.78rem;
+    text-align: center;
+}
+
 .kolona-radno-mesto {
     max-width: 260px;
     white-space: normal;
