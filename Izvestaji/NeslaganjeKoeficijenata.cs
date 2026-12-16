@@ -27,12 +27,18 @@ public class NeslaganjeKoeficijenataStavka : IStavkaIzvestaja
     public decimal UkupniKoefRfzo { get; set; }
     public decimal UkupniKoefZu { get; set; }
 
-    public bool RazlikaOsnovni => Math.Abs(OsnovniKoefRfzo - OsnovniKoefZu) >= 0.0001m;
-    public bool RazlikaUkupni => Math.Abs(UkupniKoefRfzo - UkupniKoefZu) >= 0.0001m;
+    private static bool KoeficijentiSeRazlikuju(decimal prvi, decimal drugi) =>
+        Math.Round(prvi, 2) != Math.Round(drugi, 2);
+
+    public bool RazlikaOsnovni => KoeficijentiSeRazlikuju(OsnovniKoefRfzo, OsnovniKoefZu);
+    public bool RazlikaUkupni => KoeficijentiSeRazlikuju(UkupniKoefRfzo, UkupniKoefZu);
 }
 
 public class NeslaganjeKoeficijenataIzvestaj : Izvestaj<NeslaganjeKoeficijenataStavka>
 {
+    private const string SifraZuPsihijatrijskogDodatka = "00220009";
+    private const decimal UvecanjePsihijatrijskogDodatka = 0.20m;
+
     private readonly AppDbContext _context;
     private readonly IzvestajPomocnik _pomocnik;
 
@@ -45,7 +51,7 @@ public class NeslaganjeKoeficijenataIzvestaj : Izvestaj<NeslaganjeKoeficijenataS
     public override string Kljuc => "NeslaganjeKoeficijenata";
     public override string Naslov => "Неслагање у основним и укупним коефицијентима (РФЗО и ЗУ)";
     public override string Opis =>
-        "Поређење основног коефицијента и збира коефицијената из РФЗО евиденције са подацима достављеним у ЗУ фајлу.";
+        "Поређење основног коефицијента и збира коефицијената из РФЗО евиденције са подацима достављеним у ЗУ фајлу. За установу шифре 00220009 укупни коефицијент из РФЗО увећан је за 20% основног коефицијента због услова рада.";
     public override string Napomena => "Утврђена је разлика у основном или укупном коефицијенту између РФЗО и ЗУ евиденције";
     public override string PorukaBezRezultata =>
         "✅ Сви радници који се налазе у обе евиденције имају усклађене основне и укупне коефицијенте!";
@@ -129,8 +135,6 @@ public class NeslaganjeKoeficijenataIzvestaj : Izvestaj<NeslaganjeKoeficijenataS
             ))
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        const decimal tolerancija = 0.0001m;
-
         foreach (var zu in zuZapisi)
         {
             if (string.IsNullOrWhiteSpace(zu.Jmbg))
@@ -150,9 +154,16 @@ public class NeslaganjeKoeficijenataIzvestaj : Izvestaj<NeslaganjeKoeficijenataS
                 .OrderByDescending(r => r.Koef1 ?? 0m)
                 .First();
 
-            var osnovniRfzo = Math.Round(rfzo.Koef1 ?? 0m, 4);
+            var osnovniKoefRfzo = rfzo.Koef1 ?? 0m;
+            var ukupniKoefRfzo = osnovniKoefRfzo;
+            if (normSifra == SifraZuPsihijatrijskogDodatka)
+            {
+                ukupniKoefRfzo += osnovniKoefRfzo * UvecanjePsihijatrijskogDodatka;
+            }
+
+            var osnovniRfzo = Math.Round(osnovniKoefRfzo, 4);
             var ukupniRfzo = Math.Round(
-                (rfzo.Koef1 ?? 0m) +
+                ukupniKoefRfzo +
                 (rfzo.DodKzaRuk ?? 0m) +
                 (rfzo.DodKzaSiNzv ?? 0m) +
                 (rfzo.Dodatni036 ?? 0m), 4);
@@ -160,27 +171,26 @@ public class NeslaganjeKoeficijenataIzvestaj : Izvestaj<NeslaganjeKoeficijenataS
             var osnovniZu = Math.Round(zu.OsnovniKoef, 4);
             var ukupniZu = Math.Round(zu.UkupniKoef, 4);
 
-            var razlikaOsnovni = Math.Abs(osnovniRfzo - osnovniZu) >= tolerancija;
-            var razlikaUkupni = Math.Abs(ukupniRfzo - ukupniZu) >= tolerancija;
-
-            if (razlikaOsnovni || razlikaUkupni)
+            var stavka = new NeslaganjeKoeficijenataStavka
             {
-                rezultat.Add(new NeslaganjeKoeficijenataStavka
-                {
-                    SifraZuOriginal = zu.SifraZu,
-                    SifraZuNormalizovana = normSifra,
-                    NazivZu = string.IsNullOrWhiteSpace(zu.NazivZu) ? rfzo.NazivZU ?? string.Empty : zu.NazivZu,
-                    PeriodUvoza = zu.PeriodUvoza,
-                    Jmbg = zu.Jmbg.Trim(),
-                    Ime = zu.Ime?.Trim() ?? string.Empty,
-                    Prezime = zu.Prezime?.Trim() ?? string.Empty,
-                    NazivRM =
-                        string.IsNullOrWhiteSpace(rfzo.NazivRM) ? rfzo.NazivZanimanja ?? "-" : rfzo.NazivRM.Trim(),
-                    OsnovniKoefRfzo = osnovniRfzo,
-                    OsnovniKoefZu = osnovniZu,
-                    UkupniKoefRfzo = ukupniRfzo,
-                    UkupniKoefZu = ukupniZu
-                });
+                SifraZuOriginal = zu.SifraZu,
+                SifraZuNormalizovana = normSifra,
+                NazivZu = string.IsNullOrWhiteSpace(zu.NazivZu) ? rfzo.NazivZU ?? string.Empty : zu.NazivZu,
+                PeriodUvoza = zu.PeriodUvoza,
+                Jmbg = zu.Jmbg.Trim(),
+                Ime = zu.Ime?.Trim() ?? string.Empty,
+                Prezime = zu.Prezime?.Trim() ?? string.Empty,
+                NazivRM =
+                    string.IsNullOrWhiteSpace(rfzo.NazivRM) ? rfzo.NazivZanimanja ?? "-" : rfzo.NazivRM.Trim(),
+                OsnovniKoefRfzo = osnovniRfzo,
+                OsnovniKoefZu = osnovniZu,
+                UkupniKoefRfzo = ukupniRfzo,
+                UkupniKoefZu = ukupniZu
+            };
+
+            if (stavka.RazlikaOsnovni || stavka.RazlikaUkupni)
+            {
+                rezultat.Add(stavka);
             }
         }
 
